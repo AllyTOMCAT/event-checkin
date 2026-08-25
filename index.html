@@ -6,12 +6,18 @@
   <meta name="viewport"
         content="width=device-width, initial-scale=1">
 
-  <title>Event QR Scanner</title>
+  <title>Event Check-In</title>
 
+  <!-- QR Scanner Library -->
   <script src="https://unpkg.com/html5-qrcode"></script>
 
 
   <style>
+
+    * {
+      box-sizing: border-box;
+    }
+
 
     body {
 
@@ -30,9 +36,11 @@
 
     .container {
 
+      width: 100%;
+
       max-width: 500px;
 
-      margin: auto;
+      margin: 0 auto;
 
       background: white;
 
@@ -42,7 +50,7 @@
 
       box-shadow:
         0 3px 15px
-        rgba(0,0,0,0.1);
+        rgba(0, 0, 0, 0.10);
 
     }
 
@@ -50,6 +58,15 @@
     h1 {
 
       margin-top: 0;
+
+      font-size: 28px;
+
+    }
+
+
+    p {
+
+      font-size: 17px;
 
     }
 
@@ -65,6 +82,8 @@
 
     #status {
 
+      display: none;
+
       margin-top: 20px;
 
       padding: 20px;
@@ -75,7 +94,7 @@
 
       font-weight: bold;
 
-      display: none;
+      line-height: 1.5;
 
     }
 
@@ -87,6 +106,34 @@
       color: #234a91;
 
     }
+
+
+    .success {
+
+      background: #dff5e1;
+
+      color: #176b2c;
+
+    }
+
+
+    .already {
+
+      background: #fff1cc;
+
+      color: #805b00;
+
+    }
+
+
+    .invalid {
+
+      background: #ffdede;
+
+      color: #a00000;
+
+    }
+
 
   </style>
 
@@ -123,25 +170,43 @@
 
 
 /*
- * Your existing Apps Script Web App
- */
+==================================================
+YOUR APPS SCRIPT WEB APP
+==================================================
+*/
 
 const APPS_SCRIPT_URL =
   "https://script.google.com/macros/s/AKfycbylFXrvXMOnCvqNezqUA1sRa8UFkaZA16MlXaX7JIyckcO0T1rAsOi7Zt3tdq0AFl4t2w/exec";
 
+
+/*
+==================================================
+GITHUB SCANNER URL
+==================================================
+*/
+
+const SCANNER_URL =
+  "https://allytomcat.github.io/event-checkin/";
+
+
+/*
+==================================================
+SCANNER SETTINGS
+==================================================
+*/
 
 let scanner = null;
 
 let processing = false;
 
 
-
 /*
- * Start camera
- */
+==================================================
+START CAMERA
+==================================================
+*/
 
 function startScanner() {
-
 
   scanner =
     new Html5Qrcode("reader");
@@ -152,6 +217,7 @@ function startScanner() {
     {
       facingMode: "environment"
     },
+
 
     {
 
@@ -167,13 +233,15 @@ function startScanner() {
 
     },
 
-    onScanSuccess
+
+    onScanSuccess,
+
+
+    onScanFailure
 
   )
 
-
   .catch(function(error) {
-
 
     showStatus(
 
@@ -181,23 +249,27 @@ function startScanner() {
 
       "Please allow camera access in Safari.",
 
-      "scanning"
+      "invalid"
 
     );
-
 
   });
 
 }
 
 
-
 /*
- * QR successfully scanned
- */
+==================================================
+QR SCAN SUCCESS
+==================================================
+*/
 
 function onScanSuccess(decodedText) {
 
+
+  /*
+   * Prevent duplicate scans.
+   */
 
   if (processing) {
 
@@ -209,15 +281,51 @@ function onScanSuccess(decodedText) {
   processing = true;
 
 
+  /*
+   * Get the Attendee ID
+   * from the QR code.
+   *
+   * Example:
+   *
+   * 115-000001
+   */
+
   const attendeeId =
     decodedText.trim();
 
+
+  /*
+   * Make sure something was scanned.
+   */
+
+  if (!attendeeId) {
+
+    processing = false;
+
+    showStatus(
+
+      "Invalid QR code.",
+
+      "invalid"
+
+    );
+
+    return;
+
+  }
+
+
+  /*
+   * Display scanning message.
+   */
 
   showStatus(
 
     "Checking attendee...<br><br>" +
 
-    attendeeId,
+    "<strong>" +
+    attendeeId +
+    "</strong>",
 
     "scanning"
 
@@ -225,8 +333,10 @@ function onScanSuccess(decodedText) {
 
 
   /*
-   * Send Attendee ID to Apps Script
-   */
+==================================================
+CREATE APPS SCRIPT REQUEST
+==================================================
+*/
 
   const requestUrl =
 
@@ -238,15 +348,24 @@ function onScanSuccess(decodedText) {
 
 
   /*
-   * Navigate to Apps Script.
-   *
-   * Apps Script will:
-   *
-   * 1. Check the attendee
-   * 2. Update Google Sheets
-   * 3. Show confirmation
-   * 4. Return to this scanner
-   */
+==================================================
+SEND ATTENDEE ID TO APPS SCRIPT
+==================================================
+
+The browser navigates to Apps Script.
+
+Apps Script will:
+
+1. Receive Attendee ID
+2. Find attendee in Google Sheet
+3. Check Column J
+4. Update Column J
+5. Update Column K
+6. Update Column L
+7. Display confirmation
+8. Return to scanner
+==================================================
+*/
 
   window.location.href =
     requestUrl;
@@ -254,13 +373,34 @@ function onScanSuccess(decodedText) {
 }
 
 
+/*
+==================================================
+QR SCAN FAILURE
+==================================================
+
+We intentionally do nothing here.
+
+The camera continuously scans.
+==================================================
+*/
+
+function onScanFailure(error) {
+
+  // Do nothing.
+
+}
+
 
 /*
- * Status display
- */
+==================================================
+STATUS MESSAGE
+==================================================
+*/
 
-function showStatus(message, type) {
-
+function showStatus(
+  message,
+  type
+) {
 
   const status =
     document.getElementById("status");
@@ -280,17 +420,23 @@ function showStatus(message, type) {
 }
 
 
-
 /*
- * Start camera
- */
+==================================================
+START WHEN PAGE LOADS
+==================================================
+*/
 
-window.onload = function() {
+window.addEventListener(
 
-  startScanner();
+  "load",
 
-};
+  function() {
 
+    startScanner();
+
+  }
+
+);
 
 </script>
 
