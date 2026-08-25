@@ -98,7 +98,7 @@ const APPS_SCRIPT_URL =
 
 
 /* ==========================================
-   SCANNER SETTINGS
+   SCANNER
    ========================================== */
 
 let scanner = null;
@@ -135,12 +135,9 @@ function startScanner() {
   ).catch(function(error) {
 
     showStatus(
-
       "Unable to access the camera.<br><br>" +
       "Please allow camera access in Safari.",
-
       "invalid"
-
     );
 
   });
@@ -154,33 +151,18 @@ function startScanner() {
 
 function onScanSuccess(decodedText) {
 
-  /*
-   * Prevent multiple scans while
-   * the current scan is processing.
-   */
-
   if (processing) {
     return;
   }
 
   processing = true;
 
-
-  /*
-   * The QR contains only the Attendee ID.
-   *
-   * Example:
-   *
-   * 115-000001
-   */
-
-  const attendeeId =
-    decodedText.trim();
+  const attendeeId = decodedText.trim();
 
 
   showStatus(
 
-    "Checking " +
+    "Opening check-in for<br><br>" +
     attendeeId +
     "...",
 
@@ -190,81 +172,27 @@ function onScanSuccess(decodedText) {
 
 
   /*
-   * Create the Apps Script request.
+   * Create the Apps Script URL.
    *
-   * IMPORTANT:
-   * We are NOT changing the QR code.
+   * Your existing QR contains ONLY the
+   * Attendee ID, for example:
+   *
+   * 115-000001
+   *
+   * We attach that ID to your Apps Script URL.
    */
 
   const requestUrl =
     APPS_SCRIPT_URL +
     "?attendeeId=" +
-    encodeURIComponent(attendeeId) +
-    "&_=" +
-    Date.now();
+    encodeURIComponent(attendeeId);
 
 
   /*
-   * Create an invisible iframe.
-   *
-   * This sends the GET request to Apps Script
-   * without requiring the scanner page to read
-   * the response.
+   * Open Apps Script directly.
    */
 
-  const iframe =
-    document.createElement("iframe");
-
-
-  iframe.style.display = "none";
-
-  iframe.src = requestUrl;
-
-
-  document.body.appendChild(iframe);
-
-
-  /*
-   * Give Apps Script a moment to process
-   * the check-in.
-   */
-
-  setTimeout(function() {
-
-    showStatus(
-
-      "✓ CHECK-IN SENT<br><br>" +
-      "Attendee ID: " +
-      attendeeId,
-
-      "success"
-
-    );
-
-
-    /*
-     * Allow the next attendee to scan.
-     */
-
-    processing = false;
-
-
-    /*
-     * Remove the hidden iframe.
-     */
-
-    setTimeout(function() {
-
-      if (iframe.parentNode) {
-
-        iframe.parentNode.removeChild(iframe);
-
-      }
-
-    }, 1000);
-
-
-  }, 1500);
+  window.location.href = requestUrl;
 
 }
 
@@ -278,14 +206,11 @@ function showStatus(message, type) {
   const status =
     document.getElementById("status");
 
-
   status.innerHTML =
     message;
 
-
   status.className =
     type;
-
 
   status.style.display =
     "block";
@@ -294,7 +219,7 @@ function showStatus(message, type) {
 
 
 /* ==========================================
-   START SCANNER WHEN PAGE LOADS
+   START SCANNER
    ========================================== */
 
 window.onload = function() {
@@ -302,7 +227,6 @@ window.onload = function() {
   startScanner();
 
 };
-
 
 </script>
 
