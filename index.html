@@ -70,6 +70,7 @@
 
 </head>
 
+
 <body>
 
 <div class="container">
@@ -87,32 +88,46 @@
 
 <script>
 
-const APPS_SCRIPT_URL =
-  "https://script.google.com/macros/s/AKfycby5LHO_iAU5oL4dkvVfSGw-9zhaYZwCC5Qr2ribjxDfF_hQfpU07PzhD0aPsrv8uqNSTg/execL";
 
+/* ==========================================
+   GOOGLE APPS SCRIPT WEB APP
+   ========================================== */
+
+const APPS_SCRIPT_URL =
+  "https://script.google.com/macros/s/AKfycby5LHO_iAU5oL4dkvVfSGw-9zhaYZwCC5Qr2ribjxDfF_hQfpU07PzhD0aPsrv8uqNSTg/exec";
+
+
+/* ==========================================
+   SCANNER SETTINGS
+   ========================================== */
 
 let scanner = null;
 
 let processing = false;
 
 
-/**
- * Start the camera
- */
+/* ==========================================
+   START CAMERA
+   ========================================== */
+
 function startScanner() {
 
   scanner = new Html5Qrcode("reader");
 
   scanner.start(
 
-    { facingMode: "environment" },
+    {
+      facingMode: "environment"
+    },
 
     {
       fps: 10,
+
       qrbox: {
         width: 250,
         height: 250
       }
+
     },
 
     onScanSuccess
@@ -120,8 +135,12 @@ function startScanner() {
   ).catch(function(error) {
 
     showStatus(
-      "Unable to access the camera. Please allow camera access in Safari.",
+
+      "Unable to access the camera.<br><br>" +
+      "Please allow camera access in Safari.",
+
       "invalid"
+
     );
 
   });
@@ -129,170 +148,161 @@ function startScanner() {
 }
 
 
-/**
- * QR successfully scanned
- */
+/* ==========================================
+   QR SCANNED
+   ========================================== */
+
 function onScanSuccess(decodedText) {
 
-  // Prevent multiple scans of the same QR
+  /*
+   * Prevent multiple scans while
+   * the current scan is processing.
+   */
+
   if (processing) {
     return;
   }
 
   processing = true;
 
+
+  /*
+   * The QR contains only the Attendee ID.
+   *
+   * Example:
+   *
+   * 115-000001
+   */
+
   const attendeeId =
     decodedText.trim();
 
+
   showStatus(
-    "Checking " + attendeeId + "...",
+
+    "Checking " +
+    attendeeId +
+    "...",
+
     "scanning"
+
   );
 
 
-  // Send Attendee ID to Apps Script
+  /*
+   * Create the Apps Script request.
+   *
+   * IMPORTANT:
+   * We are NOT changing the QR code.
+   */
+
   const requestUrl =
-  APPS_SCRIPT_URL +
-  "?attendeeId=" +
-  encodeURIComponent(attendeeId);
-
-const request = new Image();
-
-request.onload = function() {
-
-  showStatus(
-    "✓ CHECK-IN SENT<br><br>" +
-    "Attendee ID: " +
-    attendeeId,
-    "success"
-  );
-
-};
-
-request.onerror = function() {
-
-  // The request may still have reached Apps Script.
-  // We don't treat this as a definite failure.
-  showStatus(
-    "✓ SCAN SENT<br><br>" +
-    "Attendee ID: " +
-    attendeeId,
-    "success"
-  );
-
-};
-
-request.src = requestUrl;
-
-setTimeout(function() {
-
-  processing = false;
-
-}, 2500);
-
-}
+    APPS_SCRIPT_URL +
+    "?attendeeId=" +
+    encodeURIComponent(attendeeId) +
+    "&_=" +
+    Date.now();
 
 
-/**
- * Handle Apps Script response
- */
-function handleResult(result) {
+  /*
+   * Create an invisible iframe.
+   *
+   * This sends the GET request to Apps Script
+   * without requiring the scanner page to read
+   * the response.
+   */
 
-  if (result.status === "success") {
+  const iframe =
+    document.createElement("iframe");
+
+
+  iframe.style.display = "none";
+
+  iframe.src = requestUrl;
+
+
+  document.body.appendChild(iframe);
+
+
+  /*
+   * Give Apps Script a moment to process
+   * the check-in.
+   */
+
+  setTimeout(function() {
 
     showStatus(
 
-      "✓ CHECK-IN SUCCESSFUL<br><br>" +
-
-      result.name +
-      "<br>" +
-
-      (result.organization || "") +
-      "<br><br>" +
-
+      "✓ CHECK-IN SENT<br><br>" +
       "Attendee ID: " +
-      result.attendeeId,
+      attendeeId,
 
       "success"
 
     );
 
-  }
 
-  else if (result.status === "already_checked_in") {
-
-    showStatus(
-
-      "⚠ ALREADY CHECKED IN<br><br>" +
-
-      result.name +
-      "<br><br>" +
-
-      "Attendee ID: " +
-      result.attendeeId,
-
-      "already"
-
-    );
-
-  }
-
-  else {
-
-    showStatus(
-
-      "✕ INVALID QR CODE<br><br>" +
-
-      "Attendee ID: " +
-      (result.attendeeId || "Unknown"),
-
-      "invalid"
-
-    );
-
-  }
-
-
-  // Allow another scan after a short delay
-  setTimeout(function() {
+    /*
+     * Allow the next attendee to scan.
+     */
 
     processing = false;
 
-    showStatus(
-      "Ready for next attendee.",
-      "scanning"
-    );
 
-  }, 2500);
+    /*
+     * Remove the hidden iframe.
+     */
+
+    setTimeout(function() {
+
+      if (iframe.parentNode) {
+
+        iframe.parentNode.removeChild(iframe);
+
+      }
+
+    }, 1000);
+
+
+  }, 1500);
 
 }
 
 
-/**
- * Display status
- */
+/* ==========================================
+   DISPLAY STATUS
+   ========================================== */
+
 function showStatus(message, type) {
 
   const status =
     document.getElementById("status");
 
-  status.innerHTML = message;
 
-  status.className = type;
+  status.innerHTML =
+    message;
 
-  status.style.display = "block";
+
+  status.className =
+    type;
+
+
+  status.style.display =
+    "block";
 
 }
 
 
-/**
- * Start scanner when page loads
- */
+/* ==========================================
+   START SCANNER WHEN PAGE LOADS
+   ========================================== */
+
 window.onload = function() {
 
   startScanner();
 
 };
+
 
 </script>
 
