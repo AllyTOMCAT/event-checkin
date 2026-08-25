@@ -88,27 +88,14 @@
 
 <script>
 
-
-/* ==========================================
-   GOOGLE APPS SCRIPT WEB APP
-   ========================================== */
-
 const APPS_SCRIPT_URL =
   "https://script.google.com/macros/s/AKfycby5LHO_iAU5oL4dkvVfSGw-9zhaYZwCC5Qr2ribjxDfF_hQfpU07PzhD0aPsrv8uqNSTg/exec";
 
-
-/* ==========================================
-   SCANNER
-   ========================================== */
 
 let scanner = null;
 
 let processing = false;
 
-
-/* ==========================================
-   START CAMERA
-   ========================================== */
 
 function startScanner() {
 
@@ -145,10 +132,6 @@ function startScanner() {
 }
 
 
-/* ==========================================
-   QR SCANNED
-   ========================================== */
-
 function onScanSuccess(decodedText) {
 
   if (processing) {
@@ -157,30 +140,19 @@ function onScanSuccess(decodedText) {
 
   processing = true;
 
-  const attendeeId = decodedText.trim();
+  const attendeeId =
+    decodedText.trim();
 
 
   showStatus(
 
-    "Opening check-in for<br><br>" +
-    attendeeId +
-    "...",
+    "Checking attendee...<br><br>" +
+    attendeeId,
 
     "scanning"
 
   );
 
-
-  /*
-   * Create the Apps Script URL.
-   *
-   * Your existing QR contains ONLY the
-   * Attendee ID, for example:
-   *
-   * 115-000001
-   *
-   * We attach that ID to your Apps Script URL.
-   */
 
   const requestUrl =
     APPS_SCRIPT_URL +
@@ -189,17 +161,89 @@ function onScanSuccess(decodedText) {
 
 
   /*
-   * Open Apps Script directly.
+   * Open Apps Script in a new tab.
+   *
+   * The scanner page remains open.
    */
 
-  window.location.href = requestUrl;
+  const newWindow =
+    window.open(requestUrl, "_blank");
+
+
+  /*
+   * If Safari allows the new tab,
+   * the check-in request will be processed
+   * by Apps Script.
+   */
+
+  if (newWindow) {
+
+    showStatus(
+
+      "✓ CHECK-IN SENT<br><br>" +
+      "Attendee ID: " +
+      attendeeId +
+      "<br><br>" +
+      "Return to this scanner for the next attendee.",
+
+      "success"
+
+    );
+
+  }
+
+  else {
+
+    /*
+     * Safari may block the new tab.
+     * If that happens, provide a button.
+     */
+
+    showStatus(
+
+      "Tap below to complete check-in.<br><br>" +
+
+      "<a href=\"" +
+      requestUrl +
+      "\" target=\"_blank\" " +
+      "style=\"display:inline-block;" +
+      "padding:15px 25px;" +
+      "background:#176b2c;" +
+      "color:white;" +
+      "text-decoration:none;" +
+      "border-radius:8px;\">" +
+
+      "COMPLETE CHECK-IN" +
+
+      "</a>",
+
+      "scanning"
+
+    );
+
+  }
+
+
+  /*
+   * Allow another scan after a few seconds.
+   */
+
+  setTimeout(function() {
+
+    processing = false;
+
+    showStatus(
+
+      "Ready for next attendee.",
+
+      "scanning"
+
+    );
+
+  }, 4000);
 
 }
 
-
-/* ==========================================
-   DISPLAY STATUS
-   ========================================== */
 
 function showStatus(message, type) {
 
@@ -217,10 +261,6 @@ function showStatus(message, type) {
 
 }
 
-
-/* ==========================================
-   START SCANNER
-   ========================================== */
 
 window.onload = function() {
 
