@@ -151,30 +151,44 @@ function onScanSuccess(decodedText) {
 
 
   // Send Attendee ID to Apps Script
-  fetch(
-    APPS_SCRIPT_URL +
-    "?attendeeId=" +
-    encodeURIComponent(attendeeId)
-  )
+  const requestUrl =
+  APPS_SCRIPT_URL +
+  "?attendeeId=" +
+  encodeURIComponent(attendeeId);
 
-  .then(response => response.json())
+const request = new Image();
 
-  .then(result => {
+request.onload = function() {
 
-    handleResult(result);
+  showStatus(
+    "✓ CHECK-IN SENT<br><br>" +
+    "Attendee ID: " +
+    attendeeId,
+    "success"
+  );
 
-  })
+};
 
-  .catch(error => {
+request.onerror = function() {
 
-    showStatus(
-      "Connection error. Please try again.",
-      "invalid"
-    );
+  // The request may still have reached Apps Script.
+  // We don't treat this as a definite failure.
+  showStatus(
+    "✓ SCAN SENT<br><br>" +
+    "Attendee ID: " +
+    attendeeId,
+    "success"
+  );
 
-    processing = false;
+};
 
-  });
+request.src = requestUrl;
+
+setTimeout(function() {
+
+  processing = false;
+
+}, 2500);
 
 }
 
