@@ -3,67 +3,89 @@
 
 <head>
 
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport"
+        content="width=device-width, initial-scale=1">
 
   <title>Event QR Scanner</title>
 
   <script src="https://unpkg.com/html5-qrcode"></script>
 
+
   <style>
 
     body {
+
       font-family: Arial, sans-serif;
+
       margin: 0;
+
       padding: 20px;
+
       background: #f5f5f5;
+
       text-align: center;
+
     }
+
 
     .container {
+
       max-width: 500px;
+
       margin: auto;
+
       background: white;
+
       padding: 25px;
+
       border-radius: 15px;
-      box-shadow: 0 3px 15px rgba(0,0,0,0.1);
+
+      box-shadow:
+        0 3px 15px
+        rgba(0,0,0,0.1);
+
     }
+
 
     h1 {
+
       margin-top: 0;
+
     }
+
 
     #reader {
+
       width: 100%;
+
       margin-top: 20px;
+
     }
+
 
     #status {
+
       margin-top: 20px;
+
       padding: 20px;
+
       border-radius: 10px;
+
       font-size: 18px;
+
       font-weight: bold;
+
       display: none;
+
     }
 
-    .success {
-      background: #dff5e1;
-      color: #176b2c;
-    }
-
-    .already {
-      background: #fff1cc;
-      color: #805b00;
-    }
-
-    .invalid {
-      background: #ffdede;
-      color: #a00000;
-    }
 
     .scanning {
+
       background: #e8eefc;
+
       color: #234a91;
+
     }
 
   </style>
@@ -73,23 +95,39 @@
 
 <body>
 
+
 <div class="container">
 
-  <h1>EVENT CHECK-IN</h1>
 
-  <p>Scan the attendee's QR code.</p>
+  <h1>
+    EVENT CHECK-IN
+  </h1>
+
+
+  <p>
+    Scan the attendee's QR code.
+  </p>
+
 
   <div id="reader"></div>
 
+
   <div id="status"></div>
+
 
 </div>
 
 
+
 <script>
 
+
+/*
+ * Your existing Apps Script Web App
+ */
+
 const APPS_SCRIPT_URL =
-  "https://script.google.com/macros/s/AKfycby5LHO_iAU5oL4dkvVfSGw-9zhaYZwCC5Qr2ribjxDfF_hQfpU07PzhD0aPsrv8uqNSTg/exec";
+  "https://script.google.com/macros/s/AKfycbylFXrvXMOnCvqNezqUA1sRa8UFkaZA16MlXaX7JIyckcO0T1rAsOi7Zt3tdq0AFl4t2w/exec";
 
 
 let scanner = null;
@@ -97,9 +135,17 @@ let scanner = null;
 let processing = false;
 
 
+
+/*
+ * Start camera
+ */
+
 function startScanner() {
 
-  scanner = new Html5Qrcode("reader");
+
+  scanner =
+    new Html5Qrcode("reader");
+
 
   scanner.start(
 
@@ -108,37 +154,60 @@ function startScanner() {
     },
 
     {
+
       fps: 10,
 
       qrbox: {
+
         width: 250,
+
         height: 250
+
       }
 
     },
 
     onScanSuccess
 
-  ).catch(function(error) {
+  )
+
+
+  .catch(function(error) {
+
 
     showStatus(
+
       "Unable to access the camera.<br><br>" +
+
       "Please allow camera access in Safari.",
-      "invalid"
+
+      "scanning"
+
     );
+
 
   });
 
 }
 
 
+
+/*
+ * QR successfully scanned
+ */
+
 function onScanSuccess(decodedText) {
 
+
   if (processing) {
+
     return;
+
   }
 
+
   processing = true;
+
 
   const attendeeId =
     decodedText.trim();
@@ -147,6 +216,7 @@ function onScanSuccess(decodedText) {
   showStatus(
 
     "Checking attendee...<br><br>" +
+
     attendeeId,
 
     "scanning"
@@ -154,107 +224,55 @@ function onScanSuccess(decodedText) {
   );
 
 
+  /*
+   * Send Attendee ID to Apps Script
+   */
+
   const requestUrl =
+
     APPS_SCRIPT_URL +
+
     "?attendeeId=" +
+
     encodeURIComponent(attendeeId);
 
 
   /*
-   * Open Apps Script in a new tab.
+   * Navigate to Apps Script.
    *
-   * The scanner page remains open.
+   * Apps Script will:
+   *
+   * 1. Check the attendee
+   * 2. Update Google Sheets
+   * 3. Show confirmation
+   * 4. Return to this scanner
    */
 
-  const newWindow =
-    window.open(requestUrl, "_blank");
-
-
-  /*
-   * If Safari allows the new tab,
-   * the check-in request will be processed
-   * by Apps Script.
-   */
-
-  if (newWindow) {
-
-    showStatus(
-
-      "✓ CHECK-IN SENT<br><br>" +
-      "Attendee ID: " +
-      attendeeId +
-      "<br><br>" +
-      "Return to this scanner for the next attendee.",
-
-      "success"
-
-    );
-
-  }
-
-  else {
-
-    /*
-     * Safari may block the new tab.
-     * If that happens, provide a button.
-     */
-
-    showStatus(
-
-      "Tap below to complete check-in.<br><br>" +
-
-      "<a href=\"" +
-      requestUrl +
-      "\" target=\"_blank\" " +
-      "style=\"display:inline-block;" +
-      "padding:15px 25px;" +
-      "background:#176b2c;" +
-      "color:white;" +
-      "text-decoration:none;" +
-      "border-radius:8px;\">" +
-
-      "COMPLETE CHECK-IN" +
-
-      "</a>",
-
-      "scanning"
-
-    );
-
-  }
-
-
-  /*
-   * Allow another scan after a few seconds.
-   */
-
-  setTimeout(function() {
-
-    processing = false;
-
-    showStatus(
-
-      "Ready for next attendee.",
-
-      "scanning"
-
-    );
-
-  }, 4000);
+  window.location.href =
+    requestUrl;
 
 }
 
 
+
+/*
+ * Status display
+ */
+
 function showStatus(message, type) {
+
 
   const status =
     document.getElementById("status");
 
+
   status.innerHTML =
     message;
 
+
   status.className =
     type;
+
 
   status.style.display =
     "block";
@@ -262,13 +280,20 @@ function showStatus(message, type) {
 }
 
 
+
+/*
+ * Start camera
+ */
+
 window.onload = function() {
 
   startScanner();
 
 };
 
+
 </script>
+
 
 </body>
 
